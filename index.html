@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADK Modulraum – 5S Audit App</title>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --line: #d9e1ea;
+      --text: #1d2a36;
+      --muted: #5d6b79;
+      --primary: #0b5cab;
+      --primary-dark: #084887;
+      --danger: #c62828;
+      --ok: #2e7d32;
+      --warn: #ef6c00;
+      --shadow: 0 8px 24px rgba(0,0,0,0.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 22px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      margin: 0 0 8px 0;
+      font-size: 28px;
+    }
+
+    .header p {
+      margin: 0;
+      opacity: 0.95;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      margin-top: 0;
+      font-size: 22px;
+    }
+
+    h3 {
+      margin-top: 0;
+      font-size: 18px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .grid-2 {
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    }
+
+    .grid-3 {
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+
+    .field label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .audit-item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      background: #fcfdff;
+    }
+
+    .audit-item h3 {
+      margin-bottom: 6px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .score-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    .score-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      cursor: pointer;
+      background: white;
+      font-size: 14px;
+    }
+
+    .score-badge {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 13px;
+      background: #eef3f8;
+      color: var(--text);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    button {
+      border: none;
+      background: var(--primary);
+      color: white;
+      padding: 12px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    button:hover {
+      background: var(--primary-dark);
+    }
+
+    button.secondary {
+      background: #6c7a89;
+    }
+
+    button.secondary:hover {
+      background: #55616d;
+    }
+
+    button.danger {
+      background: var(--danger);
+    }
+
+    button.danger:hover {
+      background: #a61f1f;
+    }
+
+    .deviation {
+      border: 1px dashed #b8c6d6;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      background: #fafcff;
+    }
+
+    .deviation-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .small {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .summary-boxes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .summary-box {
+      border-radius: 12px;
+      padding: 16px;
+      background: #f7fafc;
+      border: 1px solid var(--line);
+    }
+
+    .summary-value {
+      font-size: 28px;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    .status-good { color: var(--ok); }
+    .status-medium { color: var(--warn); }
+    .status-bad { color: var(--danger); }
+
+    .preview-img {
+      display: inline-block;
+      margin-top: 8px;
+      margin-right: 8px;
+    }
+
+    .preview-img img {
+      max-width: 120px;
+      max-height: 120px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      object-fit: cover;
+    }
+
+    .footer-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 12px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 640px) {
+      .header h1 { font-size: 22px; }
+      .container { padding: 12px; }
+      .card { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>ADK Modulraum – 5S Audit App</h1>
+      <p>Einfache browserbasierte Anwendung für Hallenbegehungen, Bewertung von 5S, Erfassung von Abweichungen und PDF-Export.</p>
+    </div>
+
+    <div class="card">
+      <h2>1. Audit-Stammdaten</h2>
+      <div class="grid grid-3">
+        <div class="field">
+          <label for="auditDate">Auditdatum</label>
+          <input type="date" id="auditDate" />
+        </div>
+        <div class="field">
+          <label for="auditor">Auditor</label>
+          <input type="text" id="auditor" placeholder="Name des Auditors" />
+        </div>
+        <div class="field">
+          <label for="bereich">Bereich / Halle</label>
+          <input type="text" id="bereich" placeholder="z. B. Produktion Halle 2" />
+        </div>
+        <div class="field">
+          <label for="teamleiter">Verantwortlicher Bereich</label>
+          <input type="text" id="teamleiter" placeholder="z. B. Meister / Teamleiter" />
+        </div>
+        <div class="field">
+          <label for="schicht">Schicht</label>
+          <select id="schicht">
+            <option value="">Bitte wählen</option>
+            <option>Frühschicht</option>
+            <option>Spätschicht</option>
+            <option>Nachtschicht</option>
+            <option>Tagesbetrieb</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="auditNr">Audit-Nr.</label>
+          <input type="text" id="auditNr" placeholder="z. B. 5S-2026-001" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. 5S-Bewertung</h2>
+
+      <div class="audit-item">
+        <h3>1. Sortieren (Seiri)</h3>
+        <div class="hint">Sind unnötige Gegenstände entfernt? Ist nur das vorhanden, was für die Arbeit benötigt wird?</div>
+        <div class="score-row" data-score-group="sortieren"></div>
+        <div class="field">
+          <label for="comment_sortieren">Kommentar</label>
+          <textarea id="comment_sortieren" placeholder="Bemerkungen zur Bewertung"></textarea>
+        </div>
+      </div>
+
+      <div class="audit-item">
+        <h3>2. Systematisieren (Seiton)</h3>
+        <div class="hint">Sind Werkzeuge, Materialien und Hilfsmittel eindeutig geordnet und gekennzeichnet?</div>
+        <div class="score-row" data-score-group="systematisieren"></div>
+        <div class="field">
+          <label for="comment_systematisieren">Kommentar</label>
+          <textarea id="comment_systematisieren" placeholder="Bemerkungen zur Bewertung"></textarea>
+        </div>
+      </div>
+
+      <div class="audit-item">
+        <h3>3. Säubern (Seiso)</h3>
+        <div class="hint">Ist der Bereich sauber? Werden Verschmutzungen, Leckagen oder Beschädigungen sichtbar und zeitnah beseitigt?</div>
+        <div class="score-row" data-score-group="saeubern"></div>
+        <div class="field">
+          <label for="comment_saeubern">Kommentar</label>
+          <textarea id="comment_saeubern" placeholder="Bemerkungen zur Bewertung"></textarea>
+        </div>
+      </div>
+
+      <div class="audit-item">
+        <h3>4. Standardisieren (Seiketsu)</h3>
+        <div class="hint">Gibt es klare Standards, Markierungen, Checklisten und visuelle Regeln für den Bereich?</div>
+        <div class="score-row" data-score-group="standardisieren"></div>
+        <div class="field">
+          <label for="comment_standardisieren">Kommentar</label>
+          <textarea id="comment_standardisieren" placeholder="Bemerkungen zur Bewertung"></textarea>
+        </div>
+      </div>
+
+      <div class="audit-item">
+        <h3>5. Selbstdisziplin (Shitsuke)</h3>
+        <div class="hint">Werden die 5S-Regeln nachhaltig eingehalten? Zeigt das Team Disziplin und Verantwortungsbewusstsein?</div>
+        <div class="score-row" data-score-group="selbstdisziplin"></div>
+        <div class="field">
+          <label for="comment_selbstdisziplin">Kommentar</label>
+          <textarea id="comment_selbstdisziplin" placeholder="Bemerkungen zur Bewertung"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Abweichungen / Feststellungen</h2>
+      <div id="deviationList"></div>
+      <div class="actions">
+        <button type="button" onclick="addDeviation()">+ Abweichung hinzufügen</button>
+      </div>
+      <div class="footer-note">
+        Für mobile Nutzung können Fotos direkt vom Smartphone oder Tablet aufgenommen bzw. ausgewählt werden.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>4. Zusammenfassung</h2>
+      <div class="summary-boxes">
+        <div class="summary-box">
+          <div>Gesamtpunktzahl</div>
+          <div class="summary-value" id="totalScore">0 / 25</div>
+        </div>
+        <div class="summary-box">
+          <div>Durchschnitt</div>
+          <div class="summary-value" id="avgScore">0.0</div>
+        </div>
+        <div class="summary-box">
+          <div>Status</div>
+          <div class="summary-value" id="auditStatus">–</div>
+        </div>
+        <div class="summary-box">
+          <div>Abweichungen</div>
+          <div class="summary-value" id="deviationCount">0</div>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top: 16px;">
+        <label for="generalComment">Gesamtfazit</label>
+        <textarea id="generalComment" placeholder="Kurze Gesamteinschätzung des Audits"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>5. Aktionen</h2>
+      <div class="actions">
+        <button type="button" onclick="updateSummary()">Bewertung aktualisieren</button>
+        <button type="button" onclick="saveToLocal()" class="secondary">Lokal speichern</button>
+        <button type="button" onclick="loadFromLocal()" class="secondary">Gespeicherte Daten laden</button>
+        <button type="button" onclick="exportPDF()">Als PDF exportieren</button>
+        <button type="button" onclick="clearAll()" class="danger">Alles zurücksetzen</button>
+      </div>
+      <div class="footer-note">
+        Hinweis: Der PDF-Export läuft direkt im Browser. Auf GitHub Pages funktioniert das in der Regel problemlos.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const scoreGroups = [
+      { key: "sortieren", label: "Sortieren" },
+      { key: "systematisieren", label: "Systematisieren" },
+      { key: "saeubern", label: "Säubern" },
+      { key: "standardisieren", label: "Standardisieren" },
+      { key: "selbstdisziplin", label: "Selbstdisziplin" }
+    ];
+
+    function initScoreRows() {
+      document.querySelectorAll(".score-row").forEach(row => {
+        const group = row.dataset.scoreGroup;
+        row.innerHTML = "";
+        for (let i = 1; i <= 5; i++) {
+          const label = document.createElement("label");
+          label.innerHTML = `
+            <input type="radio" name="score_${group}" value="${i}" onchange="updateSummary()" />
+            ${i}
+          `;
+          row.appendChild(label);
+        }
+      });
+    }
+
+    function getScore(group) {
+      const selected = document.querySelector(`input[name="score_${group}"]:checked`);
+      return selected ? parseInt(selected.value, 10) : 0;
+    }
+
+    function updateSummary() {
+      let total = 0;
+      scoreGroups.forEach(g => total += getScore(g.key));
+      const avg = total / scoreGroups.length;
+
+      document.getElementById("totalScore").textContent = `${total} / 25`;
+      document.getElementById("avgScore").textContent = avg.toFixed(1);
+
+      const statusEl = document.getElementById("auditStatus");
+      statusEl.className = "summary-value";
+
+      if (avg >= 4.0) {
+        statusEl.textContent = "Gut";
+        statusEl.classList.add("status-good");
+      } else if (avg >= 2.5) {
+        statusEl.textContent = "Verbesserungsbedürftig";
+        statusEl.classList.add("status-medium");
+      } else if (avg > 0) {
+        statusEl.textContent = "Kritisch";
+        statusEl.classList.add("status-bad");
+      } else {
+        statusEl.textContent = "–";
+      }
+
+      document.getElementById("deviationCount").textContent =
+        document.querySelectorAll(".deviation").length;
+    }
+
+    let deviationIndex = 0;
+
+    function addDeviation(data = {}) {
+      deviationIndex++;
+      const wrapper = document.createElement("div");
+      wrapper.className = "deviation";
+      wrapper.dataset.index = deviationIndex;
+
+      wrapper.innerHTML = `
+        <div class="deviation-header">
+          <h3 style="margin:0;">Abweichung ${deviationIndex}</h3>
+          <button type="button" class="danger" onclick="removeDeviation(this)">Entfernen</button>
+        </div>
+
+        <div class="grid grid-3">
+          <div class="field">
+            <label>Kategorie</label>
+            <select class="dev-category">
+              <option value="">Bitte wählen</option>
+              <option ${data.category === "Sortieren" ? "selected" : ""}>Sortieren</option>
+              <option ${data.category === "Systematisieren" ? "selected" : ""}>Systematisieren</option>
+              <option ${data.category === "Säubern" ? "selected" : ""}>Säubern</option>
+              <option ${data.category === "Standardisieren" ? "selected" : ""}>Standardisieren</option>
+              <option ${data.category === "Selbstdisziplin" ? "selected" : ""}>Selbstdisziplin</option>
+              <option ${data.category === "Sicherheit" ? "selected" : ""}>Sicherheit</option>
+              <option ${data.category === "Sonstiges" ? "selected" : ""}>Sonstiges</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Hallenbereich / Zone</label>
+            <input type="text" class="dev-zone" value="${escapeHtml(data.zone || "")}" placeholder="z. B. Schweißbereich / Linie A" />
+          </div>
+
+          <div class="field">
+            <label>Stützennummer / Achse</label>
+            <input type="text" class="dev-column" value="${escapeHtml(data.column || "")}" placeholder="z. B. C12" />
+          </div>
+
+          <div class="field">
+            <label>Priorität</label>
+            <select class="dev-priority">
+              <option value="">Bitte wählen</option>
+              <option ${data.priority === "Niedrig" ? "selected" : ""}>Niedrig</option>
+              <option ${data.priority === "Mittel" ? "selected" : ""}>Mittel</option>
+              <option ${data.priority === "Hoch" ? "selected" : ""}>Hoch</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Verantwortlich</label>
+            <input type="text" class="dev-owner" value="${escapeHtml(data.owner || "")}" placeholder="Name" />
+          </div>
+
+          <div class="field">
+            <label>Fälligkeitsdatum</label>
+            <input type="date" class="dev-due" value="${escapeHtml(data.due || "")}" />
+          </div>
+        </div>
+
+        <div class="field" style="margin-top: 12px;">
+          <label>Beschreibung der Abweichung</label>
+          <textarea class="dev-description" placeholder="Was wurde festgestellt?">${escapeHtml(data.description || "")}</textarea>
+        </div>
+
+        <div class="field">
+          <label>Maßnahme / Empfehlung</label>
+          <textarea class="dev-action" placeholder="Welche Maßnahme wird empfohlen?">${escapeHtml(data.action || "")}</textarea>
+        </div>
+
+        <div class="field">
+          <label>Foto(s)</label>
+          <input type="file" class="dev-photo" accept="image/*" multiple onchange="handlePhotoPreview(this)" />
+          <div class="small">Auf Mobilgeräten kann direkt ein Foto aufgenommen werden, je nach Browser/Endgerät.</div>
+          <div class="photo-preview"></div>
+        </div>
+      `;
+
+      document.getElementById("deviationList").appendChild(wrapper);
+
+      if (data.photos && data.photos.length) {
+        const preview = wrapper.querySelector(".photo-preview");
+        data.photos.forEach(base64 => {
+          const box = document.createElement("div");
+          box.className = "preview-img";
+          box.innerHTML = `<img src="${base64}" alt="Foto" />`;
+          preview.appendChild(box);
+        });
+        wrapper.dataset.photos = JSON.stringify(data.photos);
+      }
+
+      updateSummary();
+    }
+
+    function removeDeviation(btn) {
+      btn.closest(".deviation").remove();
+      updateSummary();
+    }
+
+    function handlePhotoPreview(input) {
+      const preview = input.parentElement.querySelector(".photo-preview");
+      preview.innerHTML = "";
+      const files = Array.from(input.files || []);
+      const images = [];
+
+      if (!files.length) {
+        input.closest(".deviation").dataset.photos = JSON.stringify([]);
+        return;
+      }
+
+      let loaded = 0;
+
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const base64 = e.target.result;
+          images.push(base64);
+
+          const box = document.createElement("div");
+          box.className = "preview-img";
+          box.innerHTML = `<img src="${base64}" alt="Foto" />`;
+          preview.appendChild(box);
+
+          loaded++;
+          if (loaded === files.length) {
+            input.closest(".deviation").dataset.photos = JSON.stringify(images);
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function collectData() {
+      const deviations = Array.from(document.querySelectorAll(".deviation")).map(dev => ({
+        category: dev.querySelector(".dev-category").value,
+        zone: dev.querySelector(".dev-zone").value,
+        column: dev.querySelector(".dev-column").value,
+        priority: dev.querySelector(".dev-priority").value,
+        owner: dev.querySelector(".dev-owner").value,
+        due: dev.querySelector(".dev-due").value,
+        description: dev.querySelector(".dev-description").value,
+        action: dev.querySelector(".dev-action").value,
+        photos: JSON.parse(dev.dataset.photos || "[]")
+      }));
+
+      const scores = {};
+      scoreGroups.forEach(g => scores[g.key] = getScore(g.key));
+
+      return {
+        meta: {
+          auditDate: document.getElementById("auditDate").value,
+          auditor: document.getElementById("auditor").value,
+          bereich: document.getElementById("bereich").value,
+          teamleiter: document.getElementById("teamleiter").value,
+          schicht: document.getElementById("schicht").value,
+          auditNr: document.getElementById("auditNr").value
+        },
+        scores,
+        comments: {
+          sortieren: document.getElementById("comment_sortieren").value,
+          systematisieren: document.getElementById("comment_systematisieren").value,
+          saeubern: document.getElementById("comment_saeubern").value,
+          standardisieren: document.getElementById("comment_standardisieren").value,
+          selbstdisziplin: document.getElementById("comment_selbstdisziplin").value,
+          general: document.getElementById("generalComment").value
+        },
+        deviations
+      };
+    }
+
+    function saveToLocal() {
+      localStorage.setItem("adk_5s_audit_data", JSON.stringify(collectData()));
+      alert("Auditdaten wurden lokal im Browser gespeichert.");
+    }
+
+    function loadFromLocal() {
+      const raw = localStorage.getItem("adk_5s_audit_data");
+      if (!raw) {
+        alert("Keine gespeicherten Daten gefunden.");
+        return;
+      }
+
+      const data = JSON.parse(raw);
+
+      document.getElementById("auditDate").value = data.meta.auditDate || "";
+      document.getElementById("auditor").value = data.meta.auditor || "";
+      document.getElementById("bereich").value = data.meta.bereich || "";
+      document.getElementById("teamleiter").value = data.meta.teamleiter || "";
+      document.getElementById("schicht").value = data.meta.schicht || "";
+      document.getElementById("auditNr").value = data.meta.auditNr || "";
+
+      scoreGroups.forEach(g => {
+        const value = data.scores[g.key];
+        if (value) {
+          const radio = document.querySelector(`input[name="score_${g.key}"][value="${value}"]`);
+          if (radio) radio.checked = true;
+        }
+      });
+
+      document.getElementById("comment_sortieren").value = data.comments.sortieren || "";
+      document.getElementById("comment_systematisieren").value = data.comments.systematisieren || "";
+      document.getElementById("comment_saeubern").value = data.comments.saeubern || "";
+      document.getElementById("comment_standardisieren").value = data.comments.standardisieren || "";
+      document.getElementById("comment_selbstdisziplin").value = data.comments.selbstdisziplin || "";
+      document.getElementById("generalComment").value = data.comments.general || "";
+
+      document.getElementById("deviationList").innerHTML = "";
+      deviationIndex = 0;
+      (data.deviations || []).forEach(dev => addDeviation(dev));
+
+      updateSummary();
+      alert("Gespeicherte Auditdaten wurden geladen.");
+    }
+
+    function clearAll() {
+      if (!confirm("Möchten Sie wirklich alle Eingaben zurücksetzen?")) return;
+      localStorage.removeItem("adk_5s_audit_data");
+      location.reload();
+    }
+
+    function statusFromAvg(avg) {
+      if (avg >= 4.0) return "Gut";
+      if (avg >= 2.5) return "Verbesserungsbedürftig";
+      if (avg > 0) return "Kritisch";
+      return "–";
+    }
+
+    function addWrappedText(doc, text, x, y, maxWidth, lineHeight = 6) {
+      const lines = doc.splitTextToSize(text || "", maxWidth);
+      doc.text(lines, x, y);
+      return y + (lines.length * lineHeight);
+    }
+
+    async function exportPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF("p", "mm", "a4");
+      const data = collectData();
+
+      let y = 15;
+      const pageWidth = 210;
+      const margin = 15;
+      const contentWidth = pageWidth - margin * 2;
+
+      const total =
+        (data.scores.sortieren || 0) +
+        (data.scores.systematisieren || 0) +
+        (data.scores.saeubern || 0) +
+        (data.scores.standardisieren || 0) +
+        (data.scores.selbstdisziplin || 0);
+
+      const avg = total / 5;
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(16);
+      doc.text("ADK Modulraum – 5S Auditbericht", margin, y);
+      y += 8;
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.text(`Auditdatum: ${data.meta.auditDate || "-"}`, margin, y);
+      doc.text(`Auditor: ${data.meta.auditor || "-"}`, 110, y);
+      y += 6;
+      doc.text(`Bereich / Halle: ${data.meta.bereich || "-"}`, margin, y);
+      doc.text(`Schicht: ${data.meta.schicht || "-"}`, 110, y);
+      y += 6;
+      doc.text(`Verantwortlicher Bereich: ${data.meta.teamleiter || "-"}`, margin, y);
+      doc.text(`Audit-Nr.: ${data.meta.auditNr || "-"}`, 110, y);
+      y += 10;
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      doc.text("1. Bewertung", margin, y);
+      y += 7;
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+
+      const ratingRows = [
+        ["Sortieren", data.scores.sortieren, data.comments.sortieren],
+        ["Systematisieren", data.scores.systematisieren, data.comments.systematisieren],
+        ["Säubern", data.scores.saeubern, data.comments.saeubern],
+        ["Standardisieren", data.scores.standardisieren, data.comments.standardisieren],
+        ["Selbstdisziplin", data.scores.selbstdisziplin, data.comments.selbstdisziplin]
+      ];
+
+      ratingRows.forEach(row => {
+        if (y > 265) {
+          doc.addPage();
+          y = 15;
+        }
+        doc.setFont("helvetica", "bold");
+        doc.text(`${row[0]}: ${row[1] || 0}/5`, margin, y);
+        y += 5;
+        doc.setFont("helvetica", "normal");
+        y = addWrappedText(doc, `Kommentar: ${row[2] || "-"}`, margin, y, contentWidth, 5);
+        y += 3;
+      });
+
+      doc.setFont("helvetica", "bold");
+      doc.text(`Gesamtpunktzahl: ${total}/25`, margin, y);
+      y += 5;
+      doc.text(`Durchschnitt: ${avg.toFixed(1)} | Status: ${statusFromAvg(avg)}`, margin, y);
+      y += 10;
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      doc.text("2. Gesamtfazit", margin, y);
+      y += 7;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      y = addWrappedText(doc, data.comments.general || "-", margin, y, contentWidth, 5);
+      y += 8;
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      if (y > 265) {
+        doc.addPage();
+        y = 15;
+      }
+      doc.text("3. Abweichungen", margin, y);
+      y += 8;
+
+      if (!data.deviations.length) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        doc.text("Keine Abweichungen erfasst.", margin, y);
+        y += 8;
+      }
+
+      for (let i = 0; i < data.deviations.length; i++) {
+        const dev = data.deviations[i];
+
+        if (y > 235) {
+          doc.addPage();
+          y = 15;
+        }
+
+        doc.setDrawColor(180, 190, 200);
+        doc.rect(margin, y - 4, contentWidth, 48);
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.text(`Abweichung ${i + 1}`, margin + 3, y + 2);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        let innerY = y + 8;
+
+        doc.text(`Kategorie: ${dev.category || "-"}`, margin + 3, innerY);
+        doc.text(`Priorität: ${dev.priority || "-"}`, 110, innerY);
+        innerY += 5;
+
+        doc.text(`Bereich / Zone: ${dev.zone || "-"}`, margin + 3, innerY);
+        doc.text(`Stützennummer: ${dev.column || "-"}`, 110, innerY);
+        innerY += 5;
+
+        doc.text(`Verantwortlich: ${dev.owner || "-"}`, margin + 3, innerY);
+        doc.text(`Fällig: ${dev.due || "-"}`, 110, innerY);
+        innerY += 6;
+
+        innerY = addWrappedText(doc, `Beschreibung: ${dev.description || "-"}`, margin + 3, innerY, contentWidth - 6, 4.5);
+        innerY += 1;
+        innerY = addWrappedText(doc, `Maßnahme: ${dev.action || "-"}`, margin + 3, innerY, contentWidth - 6, 4.5);
+
+        y += 52;
+
+        if (dev.photos && dev.photos.length) {
+          for (let p = 0; p < dev.photos.length; p++) {
+            if (y > 230) {
+              doc.addPage();
+              y = 15;
+            }
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10);
+            doc.text(`Foto zu Abweichung ${i + 1} – Bild ${p + 1}`, margin, y);
+            y += 5;
+
+            try {
+              const img = dev.photos[p];
+              doc.addImage(img, "JPEG", margin, y, 70, 52);
+              y += 58;
+            } catch (e) {
+              doc.setFont("helvetica", "normal");
+              doc.text("Foto konnte nicht in den Bericht eingefügt werden.", margin, y);
+              y += 8;
+            }
+          }
+        }
+      }
+
+      const fileDate = data.meta.auditDate || new Date().toISOString().slice(0,10);
+      doc.save(`ADK_5S_Audit_${fileDate}.pdf`);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    document.getElementById("auditDate").value = new Date().toISOString().slice(0, 10);
+    initScoreRows();
+    addDeviation();
+    updateSummary();
+  </script>
+</body>
+</html>
